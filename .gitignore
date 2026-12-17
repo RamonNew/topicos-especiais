@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+checkpoint_parcial.csv
+_entrada_*.ipynb
+*Zone.Identifier
+# LaTeX (se compilado localmente)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+# cópias compactadas para envio (o conteúdo já está no repositório)
+*.zip

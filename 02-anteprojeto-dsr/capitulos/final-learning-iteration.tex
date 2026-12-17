@@ -1,0 +1,49 @@
+% =============================================================================
+% LEARNING ITERATION FINAL — preenchida a partir do modelo DSR.
+% Situação em 07/12/2026: planejada; a execução depende da conclusão do experimento E1 da dissertação.
+% =============================================================================
+
+\chapter{Learning Iteration Final: Avaliação da Biblioteca $\Theta$-IPOD contra os Resultados Publicados e os Métodos do Ecossistema Python}
+\label{ch:final-learning-iteration}
+
+Este capítulo apresenta a Learning Iteration final da pesquisa, cujo propósito é avaliar a biblioteca $\Theta$-IPOD e o \texttt{ipodbench} considerando os critérios estabelecidos no Ciclo de Relevância. A iteração busca responder à questão \questao{a implementação em Python reproduz os resultados de detecção publicados por She e Owen (2011) e oferece vantagem, em detecção, em custo computacional e em explicabilidade, sobre os métodos de regressão robusta disponíveis no ecossistema Python?} Diferentemente das iterações anteriores, que apoiaram principalmente o desenvolvimento e o refinamento da solução, esta etapa concentra-se na aplicação do artefato como um todo e na produção de evidências sobre a eficácia (C1), a eficiência (C2) e a explicabilidade e utilidade (C3). Como este documento é o anteprojeto, o capítulo descreve o estudo planejado e, ao final de cada seção, o que já foi executado.
+
+\section{Contexto}
+
+A avaliação usa três fontes de dados. A primeira é o gerador de dados da seção 6 de \citet{She2011}: $n = 1000$ observações, $p \in \{15, 50\}$ preditores uniformes com correlação 0,5, de $O \in \{10, 20, 50, 100, 200\}$ \textit{outliers} e três níveis de alavancagem (nenhuma, $L = 15$ e $L = 20$), com $\beta = 0$. Esse cenário é o mesmo em que os autores publicaram as taxas M, S e JD, o que permite comparar diretamente os números. A segunda é o conjunto HBK \citep{Hawkins1984}, com 75 observações e 14 pontos de alavancagem, dos quais os 10 primeiros são \textit{outliers}, em que o artigo relata a identificação exata desses 10 pontos. A terceira é a própria base California Housing da LI3, usada para medir o tempo com $n$ e $p$ maiores. Não há participantes humanos: a utilidade é avaliada pela capacidade de o artefato reproduzir resultados conhecidos e justificar as decisões tomadas.
+
+\section{Planejamento do Estudo}
+
+O estudo tem quatro partes, cada uma ligada a um critério. A \textbf{parte A} (C1, C3) replica as tabelas 1 e 2 de \citet{She2011}: cada uma das 30 combinações de $p$, $O$ e $L$ é simulada 100 vezes, e o hard-IPOD com $\lambda$ escolhido pelo BIC$^*$ é avaliado por M, S e JD. Considera-se a implementação verificada se os valores forem da mesma ordem de grandeza dos publicados e preservarem as conclusões qualitativas do artigo; a comparação é repetida com estimativa inicial por MQO e por LTS. A \textbf{parte B} (C1) aplica o \texttt{ipodbench} com todos os comparadores aos mesmos cenários, com teste $t$ pareado e teste de Wilcoxon sobre as diferenças de mascaramento, como no artigo. A \textbf{parte C} (C2) mede o tempo de ajuste do caminho de soluções em função de $n$ (de 30 a 20.000) e de $p$, contra o IRLS e contra a implementação de referência em R, com o número de \textit{threads} da álgebra linear fixado. A \textbf{parte D} (C3) verifica, no HBK, se os 10 \textit{outliers} em pontos de alavancagem são identificados e produz, para cada observação apontada, a magnitude de $\hat{\gamma}_i$, o valor de $\lambda$ em que ela entra no caminho de soluções e a curva do BIC$^*$.
+
+A análise compara os números obtidos com os publicados (parte A), usa os testes de Friedman, Nemenyi e Wilcoxon com correção de Holm já implementados no \texttt{ipodbench} \citep{Demsar2006} (parte B), ajusta curvas de tempo em escala logarítmica (parte C) e examina qualitativamente os relatórios de explicabilidade (parte D).
+
+\section{Execução, Coleta de Dados e Resultados}
+
+\subsection{Reprodução das tabelas de She e Owen (parte A)}
+
+Situação: a implementar. O gerador de dados do artigo será acrescentado ao \texttt{ipodbench} como uma nova base, mantendo a interface de mecanismos, rodadas e sementes. O tempo estimado, a partir da LI3, é de alguns minutos por combinação.
+
+\subsection{Comparação com os métodos do ecossistema Python (partes B e C)}
+
+Situação: parcialmente executada. A LI3 já produziu evidências para C1 e C2 em uma base real com contaminação controlada (Tabela~\ref{tab:li3}): F1 mediano de 0,891 a 0,896 para o hard-IPOD nos mecanismos VERTICAL e CONDICIONAL, com tempo mediano de 0,016 s por ajuste sem a estimativa LTS. Falta a comparação de tempo com o IRLS e com a implementação em R.
+
+\subsection{Explicabilidade e conjunto HBK (parte D)}
+
+Situação: parcialmente executada. O \texttt{ipodbench} já gera o gráfico do caminho de soluções e da curva do BIC$^*$ e a tabela das observações ordenadas pela magnitude de $\hat{\gamma}_i$; na rodada 1 do mecanismo ALAVANCAGEM, a figura mostra que os pontos que entram primeiro no caminho são, em sua maioria, \textit{outliers} verdadeiros, com deslocamento negativo, mas que, no $\lambda$ escolhido, parte deles ainda está em zero (mascaramento) e algumas observações normais já foram marcadas. Falta aplicar o relatório ao HBK.
+
+\section{Discussão}
+
+As evidências disponíveis até aqui permitem uma discussão preliminar. Em relação ao critério C1, a LI3 sustenta que o hard-IPOD é o método com melhor F1 quando a contaminação está na resposta, de acordo com o que \citet{She2011} relatam para a limiarização rígida, e confirma que a versão \textit{soft} não é um detector robusto. Em relação ao C2, o método é cerca de dez vezes mais rápido que o RANSAC e oito vezes mais rápido que o LTS nesse cenário, o que é coerente com o custo de ordem $np$ por iteração. A limitação mais importante é o cenário de alavancagem agrupada, em que nenhum método funcionou bem na base real; a parte A dirá se essa falha é da base (relação não exatamente linear) ou da implementação, pois no artigo o hard-IPOD tem bom desempenho nesse cenário com dados simulados. Essa distinção entre o que foi medido e o que ainda é hipótese deve ser mantida na dissertação.
+
+\section{Ameaças à Validade}
+
+As ameaças previstas são: diferenças entre os geradores de números aleatórios e entre as estimativas iniciais, que impedem a igualdade exata com os valores publicados (validade de conclusão), mitigadas pela comparação de ordem de grandeza e de conclusões qualitativas e pelo uso de 100 replicações; a dependência do tempo em relação ao \textit{hardware} e às bibliotecas de álgebra linear (validade interna), mitigada pela execução no mesmo computador, com \textit{threads} fixas e registro do ambiente em \texttt{ambiente.json}; e a concentração dos \textit{outliers} em um único ponto de alavancagem nas simulações do artigo (validade externa), mitigada pelo uso dos três mecanismos da LI3 e de dados reais.
+
+\section{O que aprendemos?}
+
+Situação: a concluir após a execução das partes A a D. Até o momento, a aplicação do artefato permitiu aprender que a biblioteca é eficaz e rápida quando os \textit{outliers} estão na resposta. Em relação ao critério \textbf{C1}, os resultados da LI3 mostram vantagem do hard-IPOD em F1 sobre todos os comparadores nos mecanismos VERTICAL e CONDICIONAL, com significância estatística. Em relação ao critério \textbf{C2}, observou-se tempo da ordem de centésimos de segundo por ajuste com $n = 2000$. Em relação ao critério \textbf{C3}, o caminho de soluções e a curva do BIC$^*$ explicam a escolha de $\lambda$, mas ainda falta a validação no HBK. Além da avaliação do artefato, o estudo revelou que a estimativa inicial é o elemento crítico no cenário de mascaramento, o que pode levar a um princípio de design: usar sempre uma estimativa inicial de alto ponto de ruptura e verificar a estabilidade do conjunto de \textit{outliers} entre estimativas diferentes.
+
+\section{Considerações Finais}
+
+Esta Learning Iteration final fornecerá evidências sobre a fidelidade da implementação ao método publicado, o seu desempenho relativo e o seu custo, e permitirá avaliar o artefato considerando os critérios C1, C2 e C3. As evidências já obtidas indicam que o artefato atende aos requisitos R1, R2 e R4 e atende parcialmente ao R3. Em conjunto com as Learning Iterations anteriores, essa avaliação fecha o Ciclo de Design desta pesquisa e fornece a base empírica para discutir as contribuições, as limitações e os trabalhos futuros da dissertação.

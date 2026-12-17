@@ -1,0 +1,90 @@
+% =============================================================================
+% CAPÍTULO DE LEARNING ITERATIONS — preenchido a partir do modelo DSR.
+% =============================================================================
+
+\chapter{Learning Iterations para o Desenvolvimento da Biblioteca $\Theta$-IPOD e do ipodbench}
+\label{ch:learning-iterations}
+
+\section{Learning Iterations}
+
+Este capítulo apresenta as Learning Iterations conduzidas durante o Ciclo de Design para apoiar o desenvolvimento da biblioteca $\Theta$-IPOD e do \textit{benchmark} \texttt{ipodbench}. Conforme apresentado na Seção~\ref{sec:metodo-dsr}, cada iteração foi planejada a partir de uma necessidade de aprendizado surgida durante a pesquisa. Os estudos apresentados a seguir produziram evidências utilizadas para compreender melhor o problema, avaliar decisões de design e evoluir progressivamente o artefato.
+
+\section{Primeira Learning Iteration: Prova de Conceito do $\Theta$-IPOD em Dados Simulados}
+\label{sec:li1}
+
+A primeira Learning Iteration foi realizada porque, após o estudo do artigo base, ainda não estava claro se uma implementação direta das equações seria suficiente para reproduzir o comportamento descrito pelos autores. Sua relação com a construção do artefato ocorre principalmente por meio do requisito \textbf{R1}, segundo o qual a implementação deve ser fiel ao método publicado. Nesse contexto, o estudo teve como propósito implementar o algoritmo simplificado com limiarização rígida e a escolha de $\lambda$ pelo BIC$^*$ e buscou responder à questão \questao{uma implementação direta do $\Theta$-IPOD identifica corretamente os outliers em dados simulados com alta alavancagem?}
+
+O estudo foi uma prova de conceito em \textit{notebook} (\texttt{IPOD2.ipynb}). Os dados foram gerados com 1000 observações e 15 preditores; nas 50 primeiras linhas, todos os preditores receberam o valor 15 (alavancagem) e a resposta recebeu um deslocamento de 200 unidades. O algoritmo foi implementado com decomposição QR, limiar ajustado pela alavancagem de cada ponto ($\lambda\sqrt{1-h_{ii}}$) e caminho de soluções com 50 valores de $\lambda$ igualmente espaçados entre o maior resíduo padronizado e 0,1. A análise consistiu em contar verdadeiros e falsos positivos.
+
+\subsection{Execução e Resultados}
+
+Foram executadas três configurações. Com $\lambda$ fixo no valor inicial, o algoritmo convergiu em 15 iterações e marcou 155 observações como \textit{outliers}, para 50 verdadeiros. Com o caminho de soluções e o BIC$^*$ sem restrição, o critério escolheu o menor valor da grade ($\lambda = 0{,}10$): os 50 \textit{outliers} foram detectados, mas as 950 observações normais também ($M = 0\%$, $S = 100\%$). Com a restrição de que no máximo metade das observações seja \textit{outlier}, o critério escolheu $\lambda = 404{,}90$, sem nenhum \textit{outlier} verdadeiro detectado ($M = 100\%$, $S = 0{,}42\%$).
+
+\subsection{O que aprendemos?}
+
+Os resultados desta Learning Iteration indicam que a implementação direta não é suficiente: o método é muito sensível à forma como o caminho de soluções e o critério de escolha são construídos. A partir das evidências obtidas, aprendemos que a grade de $\lambda$ deve ser geométrica e começar no valor que zera todos os $\gamma_i$, que o caminho deve ser percorrido com partida a quente e interrompido quando mais da metade das observações vira \textit{outlier}, e que o BIC$^*$ deve usar a soma de quadrados dos resíduos projetada, $\|(I-H)(y-\gamma)\|^2$. Esse aprendizado teve como consequência a reformulação do requisito R1 com essas regras explícitas. Dessa forma, a iteração forneceu os elementos necessários para comparar o método com alternativas, objeto da segunda iteração.
+
+\section{Segunda Learning Iteration: Comparação Exploratória em Dados Reais, Alta Dimensão e Monte Carlo}
+\label{sec:li2}
+
+A segunda Learning Iteration foi motivada pelos resultados da iteração anterior, que mostraram que o método funciona em parte, mas não diziam se ele é melhor ou pior que as alternativas. Diante disso, tornou-se necessário investigar o desempenho relativo do método e o seu comportamento no caso $p > n$. O estudo teve como propósito comparar o IPOD com o RANSAC e o Lasso e buscou responder à questão \questao{o $\Theta$-IPOD tem desempenho competitivo com o RANSAC e o Lasso em dados reais e em simulações, e funciona com mais variáveis que observações?}
+
+O estudo, também conduzido no \textit{notebook}, teve três partes: (i) uma simulação de alta dimensão com $n = 100$, $p = 500$, 10 variáveis ativas e 5 \textit{outliers}, usando a limiarização \textit{hard-ridge} e uma busca em grade de $\lambda$ e $\eta$ pelo BIC$^*$; (ii) a base \textit{House Prices} de Ames \citep{DeCock2011}, com 1168 imóveis no treino e 292 no teste, comparando o IPOD e o RANSAC; e (iii) uma simulação de Monte Carlo de 100 rodadas ($n = 1000$, $p = 50$, 20\% de \textit{outliers}), comparando LassoCV, RANSAC e IPOD por $R^2$, RMSE, MAE e tempo.
+
+\subsection{Execução e Resultados}
+
+Na simulação de alta dimensão, a busca em grade escolheu $\lambda = 7{,}50$ e $\eta = 0{,}01$; os 5 \textit{outliers} foram isolados, mas o modelo reteve 31 variáveis para 10 verdadeiras. Na base \textit{House Prices}, o IPOD de alta dimensão não marcou nenhum \textit{outlier} (0 de 1168), enquanto o RANSAC marcou 283; o $R^2$ no teste foi 0,8215 para o IPOD e 0,8261 para o RANSAC. Uma segunda versão do algoritmo, aplicada a uma amostra de 1000 imóveis (800 no treino), marcou as 800 observações de treino como \textit{outliers} em todas as 15 execuções, pois não tinha a restrição de no máximo $n/2$ \textit{outliers}. Na simulação de Monte Carlo, os $R^2$ medianos foram 0,9109 (IPOD), 0,9098 (RANSAC) e 0,5774 (LassoCV), e o tempo total das 100 rodadas foi de 15,9 s (IPOD), 65,3 s (RANSAC) e 18,1 s (LassoCV).
+
+\subsection{Ameaças à Validade}
+
+A principal ameaça é de validade de construção: na base real, não se sabe quais observações são de fato \textit{outliers}, de modo que o número de pontos marcados não indica acerto nem erro, e o $R^2$ no teste mede predição, não detecção. Há também uma ameaça de validade interna, pois as três partes usaram implementações diferentes do algoritmo, escritas em células distintas, com grades e critérios de parada diferentes. Por fim, a base \textit{House Prices} foi usada com imputação simples pela mediana e sem tratamento das variáveis categóricas.
+
+\subsection{O que aprendemos?}
+
+Os resultados desta segunda Learning Iteration mostram que o IPOD é competitivo em predição e em tempo nas simulações, mas que a comparação, do jeito que foi feita, não permite concluir nada sobre a detecção. Com o estudo, aprendemos que é preciso (i) conhecer o conjunto verdadeiro de \textit{outliers} para medir M, S e JD, (ii) ter uma única implementação do método, testada, e (iii) comparar todos os métodos nas mesmas amostras e máscaras, com várias rodadas e testes estatísticos. Esse conhecimento levou à definição dos requisitos R2 e R3, à unificação do código no módulo \texttt{ipodbench} e à escolha de uma base real com contaminação controlada, e motivou a terceira iteração.
+
+\section{Terceira Learning Iteration: Benchmark com Contaminação Controlada na Base California Housing}
+\label{sec:li3}
+
+A terceira Learning Iteration foi conduzida a partir da necessidade, identificada na iteração anterior, de avaliar a detecção com uma verdade de referência conhecida. Seu propósito foi testar a versão reestruturada do artefato e a questão investigada foi \questao{com o conjunto verdadeiro de outliers conhecido, como o $\Theta$-IPOD se compara aos métodos usuais em mascaramento, swamping, estimação e tempo, sob diferentes mecanismos de contaminação?}
+
+O planejamento seguiu a estrutura do \textit{benchmark} de imputação adotado no programa: uma base completa, mecanismos controlados, rodadas com sementes registradas e o mesmo conjunto de máscaras para todos os métodos. A base foi a California Housing \citep{Pace1997}, com o logaritmo do valor mediano dos imóveis como resposta e oito preditores; foram removidos os quarteirões com valor censurado no teto e os valores extremos de quatro preditores, restando 18.868 observações. Em cada uma das 30 rodadas, foram sorteadas amostras disjuntas de 2000 observações para treino e 2000 para teste; 10\% do treino foram contaminados segundo três mecanismos: VERTICAL (deslocamento de $+3\sigma$ a $+8\sigma$ na resposta, em linhas sorteadas), ALAVANCAGEM (um grupo de pontos a 5 desvios padrão da média em todos os preditores, fora do plano de regressão) e CONDICIONAL (deslocamento de $-3\sigma$ a $-8\sigma$ apenas entre as linhas de maior renda). Foram comparados oito métodos: MQO, Huber, Lasso, RANSAC, LTS, Soft-IPOD, Hard-IPOD e Hard-IPOD com estimativa inicial LTS.
+
+\subsection{Execução e Resultados}
+
+As 720 combinações (3 mecanismos $\times$ 8 métodos $\times$ 30 rodadas) foram executadas sem erros, em cerca de um minuto. A Tabela~\ref{tab:li3} apresenta as medianas das principais métricas. O teste de Friedman rejeitou a igualdade entre os métodos em F1 nos três mecanismos ($p < 10^{-28}$), e o teste de Wilcoxon pareado com correção de Holm indicou que o Hard-IPOD (LTS) tem F1 maior que todos os outros métodos, exceto o Hard-IPOD sem LTS, nos mecanismos VERTICAL e CONDICIONAL. Pelo posto médio entre F1 e RMSE, o Hard-IPOD (LTS) ficou em primeiro (2,28), seguido do Hard-IPOD (2,33) e do LTS (3,02); o Soft-IPOD ficou em último (6,74).
+
+\begin{table}[htb]
+\centering
+\caption{Medianas em 30 rodadas: F1 por mecanismo; mascaramento (M), \textit{swamping} (S) e tempo no mecanismo VERTICAL.}
+\label{tab:li3}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Método & F1 VERT. & F1 ALAV. & F1 COND. & M VERT. & S VERT. & Tempo (s) \\
+\midrule
+MQO & 0,640 & 0,434 & 0,546 & 0,522 & 0,001 & 0,001 \\
+Huber & 0,740 & 0,499 & 0,757 & 0,022 & 0,074 & 0,020 \\
+Lasso & 0,849 & 0,534 & 0,741 & 0,140 & 0,019 & 0,069 \\
+RANSAC & 0,440 & 0,379 & 0,463 & 0,015 & 0,273 & 0,160 \\
+LTS & 0,850 & 0,532 & 0,855 & 0,037 & 0,032 & 0,127 \\
+Soft-IPOD & 0,000 & 0,000 & 0,000 & 1,000 & 0,000 & 0,013 \\
+Hard-IPOD & 0,891 & 0,478 & 0,895 & 0,065 & 0,018 & 0,016 \\
+Hard-IPOD (LTS) & 0,891 & 0,479 & 0,896 & 0,065 & 0,018 & 0,144 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No mecanismo ALAVANCAGEM, nenhum método teve bom desempenho: o menor mascaramento foi o do RANSAC ($M = 0{,}285$), ao custo de marcar 22,8\% das observações normais; o Hard-IPOD teve $M = 0{,}648$. A análise de uma rodada mostrou que, nesse cenário, até a função objetivo do LTS é menor no ajuste inclinado pelo grupo de \textit{outliers} do que no ajuste verdadeiro, provavelmente porque a relação real entre as variáveis não é exatamente linear; essa hipótese será testada na Learning Iteration final.
+
+\subsection{Ameaças à Validade}
+
+A contaminação é artificial, e os mecanismos escolhidos não esgotam as formas de contaminação reais (validade externa). A base California Housing, mesmo após a limpeza, contém \textit{outliers} naturais, que são contados como \textit{swamping} para todos os métodos (validade de construção); como o efeito é o mesmo para todos, a comparação relativa se mantém. O tempo foi medido em um único computador e varia alguns milissegundos entre execuções, de modo que só as diferenças de ordem de grandeza devem ser interpretadas. Os parâmetros dos comparadores foram os usuais da literatura, sem ajuste fino.
+
+\subsection{O que aprendemos?}
+
+Os resultados permitem concluir que, quando os \textit{outliers} estão apenas na resposta, com ou sem dependência dos preditores, o Hard-IPOD é o método com melhor equilíbrio entre mascaramento e \textit{swamping}, e o faz em tempo da ordem do Huber, de oito a dez vezes menor que o do LTS e o do RANSAC nesta execução. O principal aprendizado produzido foi que a limiarização rígida é a escolha correta (a versão \textit{soft} com BIC$^*$ não marcou nenhum \textit{outlier}, como prevê o artigo) e que o ponto fraco do método está no cenário de alavancagem agrupada, em que a estimativa inicial é contaminada. Como consequência, a estimativa inicial passou a ser um parâmetro do artefato, e a avaliação final foi planejada para incluir a simulação original de \citet{She2011}, em que esse cenário é estudado com dados exatamente lineares.
+
+\section{Considerações Finais}
+
+As Learning Iterations apresentadas neste capítulo permitiram evoluir progressivamente a biblioteca $\Theta$-IPOD e o \texttt{ipodbench}. A primeira iteração contribuiu principalmente para definir as regras do caminho de soluções e do BIC$^*$; a segunda permitiu perceber que a avaliação exige uma verdade de referência e uma implementação única; e a terceira mostrou, com contaminação controlada e testes estatísticos, as condições em que o hard-IPOD supera os comparadores e aquela em que todos falham. Em conjunto, esses conhecimentos fundamentaram a versão 0.1 do artefato: o núcleo do método com as regras da LI1, o protocolo de avaliação da LI3 e a estimativa inicial configurável. O próximo capítulo apresenta a Learning Iteration final, voltada à aplicação e avaliação do artefato completo.

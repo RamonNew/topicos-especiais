@@ -1,0 +1,10 @@
+{
+  "python": "3.13.18",
+  "plataforma": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "processador": "x86_64",
+  "ipodbench": "0.1.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "sklearn": "1.9.1",
+  "pandas": "3.1.2"
+}

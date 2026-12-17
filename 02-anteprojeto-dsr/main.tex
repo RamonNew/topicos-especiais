@@ -1,0 +1,99 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\geometry{top=3cm,bottom=2cm,left=3cm,right=2cm}
+\onehalfspacing
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+% Campo de preenchimento do modelo (mantido para eventuais trechos ainda em aberto).
+\newcommand{\preencher}[1]{\textcolor{red}{\textit{[PREENCHA: #1]}}}
+\newcommand{\questao}[1]{\textit{#1}}
+
+\title{$\Theta$-IPOD em Python: implementação e benchmark reprodutível para detecção de \textit{outliers} em regressão linear\\\large Uma abordagem de Design Science Research}
+\author{Ramon de Holanda Nascimento\\Programa de Pós-Graduação em Computação Aplicada (PPComp) -- Ifes\\Orientador: Prof. Dr. Sérgio Nery Simões}
+\date{Serra -- 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\chapter{Introdução}
+\label{ch:introducao}
+
+A regressão linear é um dos modelos mais usados na análise de dados, mas o estimador de mínimos quadrados ordinários (MQO) é muito sensível a \textit{outliers}: uma única observação suficientemente aberrante pode deslocar o ajuste de forma arbitrária \citep{Rousseeuw1987}. Conjuntos de dados rotineiros costumam conter entre 1\% e 10\% de observações atípicas, causadas por erros de medição ou de digitação, falhas de equipamentos, mistura de populações ou fenômenos raros \citep{Hampel1986}. Quando há vários \textit{outliers}, os diagnósticos clássicos baseados nos resíduos falham por dois efeitos: o \textit{mascaramento}, em que um grupo de \textit{outliers} puxa o ajuste para si e passa despercebido, e o \textit{swamping}, em que observações normais passam a parecer atípicas. Os dois efeitos se agravam quando os \textit{outliers} estão em pontos de alta alavancagem.
+
+\citet{She2011} propuseram o $\Theta$-IPOD, que acrescenta ao modelo linear um parâmetro de deslocamento $\gamma_i$ para cada observação, nulo quando ela é normal e diferente de zero quando ela é um \textit{outlier}. A detecção passa a ser um problema de estimação esparsa, resolvido por limiarização (\textit{thresholding}) iterativa, com um único parâmetro de ajuste $\lambda$ escolhido por um critério de informação (BIC$^*$). Os autores mostram que a limiarização rígida (\textit{hard}) reduz o mascaramento em problemas difíceis, que a suave (\textit{soft}), equivalente à penalidade $L_1$, não é robusta, e que o método se estende ao caso com mais variáveis que observações ($p > n$). Apesar disso, o método não está disponível nas bibliotecas de uso geral do ecossistema Python, como o scikit-learn \citep{Pedregosa2011}, e a implementação de referência em R apresentou tempo de processamento elevado em matrizes de alta dimensão.
+
+O objetivo geral desta pesquisa é implementar em Python o $\Theta$-IPOD e avaliá-lo, em capacidade de detecção, qualidade de estimação, custo computacional e explicabilidade, em comparação com métodos clássicos e robustos (MQO, Huber, Lasso, RANSAC e LTS). Os objetivos específicos são: (i) implementar as versões \textit{soft} e \textit{hard} do método, com caminho de soluções e escolha de $\lambda$ pelo BIC$^*$, e a extensão para $p > n$; (ii) verificar a implementação por testes de propriedades e pela reprodução dos experimentos de \citet{She2011}; (iii) construir um \textit{benchmark} reprodutível, com contaminação controlada e conjunto verdadeiro de \textit{outliers} conhecido; (iv) medir o custo computacional; e (v) produzir relatórios que expliquem por que cada observação foi apontada como \textit{outlier}.
+
+A contribuição esperada é um artefato aplicado, composto por uma biblioteca aberta e verificada e por um \textit{benchmark} que permite comparar métodos de detecção de \textit{outliers} em condições controladas, além do conhecimento produzido sobre quando o $\Theta$-IPOD funciona bem e quando falha.
+
+\input{capitulos/metodo-dsr}
+
+\input{capitulos/learning-iterations}
+
+\input{capitulos/final-learning-iteration}
+
+\begin{thebibliography}{99}
+
+\bibitem[Barcellos et al.(2022)]{Monalessa2022}
+BARCELLOS, M. P.; SANTOS, G.; CONTE, T. U.; TRINKENREICH, B.; MATSUBARA, P. G. F. Organizing Empirical Studies as Learning Iterations in Design Science Research Projects. \textit{Simpósio Brasileiro de Qualidade de Software (SBQS)}, 2022.
+
+\bibitem[De Cock(2011)]{DeCock2011}
+DE COCK, D. Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression Project. \textit{Journal of Statistics Education}, v. 19, n. 3, 2011.
+
+\bibitem[Demšar(2006)]{Demsar2006}
+DEMŠAR, J. Statistical Comparisons of Classifiers over Multiple Data Sets. \textit{Journal of Machine Learning Research}, v. 7, p. 1--30, 2006.
+
+\bibitem[Fischler e Bolles(1981)]{Fischler1981}
+FISCHLER, M. A.; BOLLES, R. C. Random Sample Consensus: A Paradigm for Model Fitting with Applications to Image Analysis and Automated Cartography. \textit{Communications of the ACM}, v. 24, n. 6, p. 381--395, 1981.
+
+\bibitem[Hampel et al.(1986)]{Hampel1986}
+HAMPEL, F. R.; RONCHETTI, E. M.; ROUSSEEUW, P. J.; STAHEL, W. A. \textit{Robust Statistics: The Approach Based on Influence Functions}. New York: Wiley, 1986.
+
+\bibitem[Hawkins et al.(1984)]{Hawkins1984}
+HAWKINS, D. M.; BRADU, D.; KASS, G. V. Location of Several Outliers in Multiple-Regression Data Using Elemental Sets. \textit{Technometrics}, v. 26, n. 3, p. 197--208, 1984.
+
+\bibitem[Hevner(2007)]{Hevn07}
+HEVNER, A. R. The Three Cycle View of Design Science Research. \textit{Scandinavian Journal of Information Systems}, v. 19, n. 2, p. 87--92, 2007.
+
+\bibitem[Huber(1981)]{Huber1981}
+HUBER, P. J. \textit{Robust Statistics}. New York: Wiley, 1981.
+
+\bibitem[Pace e Barry(1997)]{Pace1997}
+PACE, R. K.; BARRY, R. Sparse Spatial Autoregressions. \textit{Statistics \& Probability Letters}, v. 33, n. 3, p. 291--297, 1997.
+
+\bibitem[Pedregosa et al.(2011)]{Pedregosa2011}
+PEDREGOSA, F. et al. Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research}, v. 12, p. 2825--2830, 2011.
+
+\bibitem[Peffers et al.(2007)]{Peffers2007}
+PEFFERS, K.; TUUNANEN, T.; ROTHENBERGER, M.; CHATTERJEE, S. A Design Science Research Methodology for Information Systems Research. \textit{Journal of Management Information Systems}, v. 24, n. 3, p. 45--77, 2007.
+
+\bibitem[Rousseeuw e Leroy(1987)]{Rousseeuw1987}
+ROUSSEEUW, P. J.; LEROY, A. M. \textit{Robust Regression and Outlier Detection}. New York: Wiley, 1987.
+
+\bibitem[Rousseeuw e Van Driessen(2006)]{Rousseeuw2006}
+ROUSSEEUW, P. J.; VAN DRIESSEN, K. Computing LTS Regression for Large Data Sets. \textit{Data Mining and Knowledge Discovery}, v. 12, n. 1, p. 29--45, 2006.
+
+\bibitem[She e Owen(2011)]{She2011}
+SHE, Y.; OWEN, A. B. Outlier Detection Using Nonconvex Penalized Regression. \textit{Journal of the American Statistical Association}, v. 106, n. 494, p. 626--639, 2011.
+
+\bibitem[Tibshirani(1996)]{Tibshirani1996}
+TIBSHIRANI, R. Regression Shrinkage and Selection via the Lasso. \textit{Journal of the Royal Statistical Society: Series B}, v. 58, n. 1, p. 267--288, 1996.
+
+\end{thebibliography}
+
+\end{document}
